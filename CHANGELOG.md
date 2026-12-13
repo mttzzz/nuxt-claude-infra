@@ -162,7 +162,7 @@ per-worker DB на локальном PG + N preview-серверов парал
 # Drop docker-compose.test.yml + test/infra/* (vendor tests).
 ```
 
-См. project's CLAUDE.md for project-specific config / DB names / port-base.
+См. project's AGENTS.md for project-specific config / DB names / port-base.
 
 ## v0.7.5 (legacy)
 
