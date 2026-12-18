@@ -1,4 +1,4 @@
-/* runPreviewTest(ctx) — entry point для project's `bun preview:test` script.
+/* runPreviewTest(ctx) — entry point для project's `bun test:server` script.
  *
  * Pipeline:
  *   1. ensureBuildArtifact   — hash inputs → build if needed
@@ -23,7 +23,7 @@ export async function runPreviewTest(ctx) {
     const children = spawnPreviewServers(ctx, workerCount);
     installSignalHandlers(children);
     await waitForAllHealthy(ctx, workerCount, children);
-    console.log(`[preview:test] all ${String(workerCount)} workers ready. press Ctrl+C to stop.`);
+    console.log(`[test:server] all ${String(workerCount)} workers ready. press Ctrl+C to stop.`);
     await blockForever();
 }
 /** Phase 1: hash inputs → if changed, run `bun nuxt build` (foreground). */
@@ -32,11 +32,11 @@ function ensureBuildArtifact(ctx) {
     const cached = loadCachedHash(ctx.buildHashFile);
     const outputExists = existsSync(ctx.buildOutputMarker);
     if (cached === newHash && outputExists) {
-        console.log(`[preview:test] build cache hit (${newHash}) → skip nuxt build`);
+        console.log(`[test:server] build cache hit (${newHash}) → skip nuxt build`);
         return;
     }
     const reason = !outputExists ? 'no .output/' : `hash changed ${cached ?? '(none)'} → ${newHash}`;
-    console.log(`[preview:test] building production bundle (${reason})...`);
+    console.log(`[test:server] building production bundle (${reason})...`);
     /* SECURITY: явный `env: process.env` — Bun-quirk, без этого child НЕ inherit-ит
        родительский override (parent ставит process.env.NUXT_RESEND_API_KEY='dummy' через
        .env.test, child видит инжектированный родителем `infisical run --env=dev` real key
@@ -44,22 +44,22 @@ function ensureBuildArtifact(ctx) {
        https://github.com/mttzzz/nuxt-claude-infra/issues/resend-leak-2026-05 */
     const buildResult = spawnSync('bun', ['nuxt', 'build'], { stdio: 'inherit', env: process.env });
     if (buildResult.status !== 0) {
-        console.error('[preview:test] build failed');
+        console.error('[test:server] build failed');
         process.exit(buildResult.status ?? 1);
     }
     saveCachedHash(ctx.buildHashFile, newHash);
-    console.log(`[preview:test] build done, cached as ${newHash}`);
+    console.log(`[test:server] build done, cached as ${newHash}`);
 }
 /** Phase 2: ensure primary worker DB exists + migrations applied. Returns true if migration was run. */
 async function preparePrimaryDb(ctx) {
-    console.log(`[preview:test] preparing test DB(s)...`);
+    console.log(`[test:server] preparing test DB(s)...`);
     await ensureTestDb({ adminUrl: ctx.testAdminPostgresUrl(), database: ctx.testDbName(1) });
     const migration = runMigrationsIfNeeded({
         postgresUrl: ctx.testPostgresUrl(1),
         migrationsDir: ctx.options.migrationsDir,
         cachePath: ctx.migrationsHashFile,
     });
-    console.log(`[preview:test] primary DB ${ctx.testDbName(1)} migrations=${migration.skipped ? 'skipped' : 'applied'}`);
+    console.log(`[test:server] primary DB ${ctx.testDbName(1)} migrations=${migration.skipped ? 'skipped' : 'applied'}`);
     return !migration.skipped;
 }
 /** Phase 4: spawn N `bun run .output/server/index.mjs` processes with per-worker env. */
@@ -86,7 +86,7 @@ function spawnPreviewServers(ctx, workerCount) {
         });
         children.push(child);
     }
-    console.log(`[preview:test] spawned ${String(workerCount)} servers, waiting for health...`);
+    console.log(`[test:server] spawned ${String(workerCount)} servers, waiting for health...`);
     return children;
 }
 /** Send signal to all children. Idempotent (skips already-killed). */
@@ -105,7 +105,7 @@ function killAll(children, signal) {
 /** Install SIGINT/SIGTERM handlers — graceful kill of children, then exit. */
 function installSignalHandlers(children) {
     process.on('SIGINT', () => {
-        console.log('\n[preview:test] SIGINT — killing all workers...');
+        console.log('\n[test:server] SIGINT — killing all workers...');
         killAll(children, 'SIGTERM');
         setTimeout(() => process.exit(0), 1000);
     });
@@ -124,7 +124,7 @@ async function waitForAllHealthy(ctx, workerCount, children) {
     const ready = new Set();
     while (ready.size < workerCount) {
         if (Date.now() - startedAt > HEALTH_TIMEOUT_MS) {
-            console.error(`[preview:test] timeout waiting for healthcheck — ready=${[...ready].join(',') || '(none)'}`);
+            console.error(`[test:server] timeout waiting for healthcheck — ready=${[...ready].join(',') || '(none)'}`);
             killAll(children, 'SIGTERM');
             process.exit(1);
         }
@@ -135,7 +135,7 @@ async function waitForAllHealthy(ctx, workerCount, children) {
             const alive = await isServerAlive(ctx.testServerUrl(i), 5000);
             if (alive) {
                 ready.add(i);
-                console.log(`[preview:test] worker ${String(i)} ready @ ${ctx.testServerUrl(i)} (DB ${ctx.testDbName(i)})`);
+                console.log(`[test:server] worker ${String(i)} ready @ ${ctx.testServerUrl(i)} (DB ${ctx.testDbName(i)})`);
             }
         }
         if (ready.size < workerCount) {

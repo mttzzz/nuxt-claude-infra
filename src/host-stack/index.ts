@@ -14,7 +14,7 @@
  *     envWhitelist: ['NUXT_FOO'],   // optional process.env passthrough (помимо .env.test)
  *   })
  *
- *   // scripts/test-host-stack/preview-test.ts (3 строки)
+ *   // scripts/test-host-stack/test-server.ts (3 строки)
  *   import { runPreviewTest } from '@mttzzz/nuxt-claude-infra/host-stack'
  *   import { hostStack } from './config'
  *   await runPreviewTest(hostStack)

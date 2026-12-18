@@ -1,5 +1,20 @@
 # Changelog
 
+## v3.0.1 — префикс логов `[test:server]`
+
+Скрипт проектов `preview:test` переименован в `test:server` (claims.pushka.biz, 18.12.2026): по старому имени
+команда выглядела как прогон тестов, хотя это долгоживущий сервер, который сам не завершается. Пакет печатал
+прежнее имя, теперь — новое.
+
+### Changed
+
+- Строки лога `runPreviewTest` и клона БД: префикс `[preview:test]` → `[test:server]`
+  (`[test:server] all N workers ready …`). Если проект ждёт готовность по тексту лога — искать новый префикс.
+- Подсказка `ensureTestStack`, когда сервер не отвечает: `bun test:server` вместо `bun preview:test`.
+- README: скрипт `test:server`, файл `scripts/test-host-stack/test-server.ts`, запуск фоном и тесты параллельно.
+
+API без изменений: `runPreviewTest` и остальные экспорты те же.
+
 ## v3.0.0 — postgres: peerDependency ^4.1.1
 
 **BREAKING.** Драйвер `postgres` (postgres-js) больше не зависимость пакета, а peer: `^4.1.1`.

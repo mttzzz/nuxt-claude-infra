@@ -2,7 +2,7 @@
  *
  * Pattern: standard nuxt-test-utils — `setup({ host })` ожидает уже работающий external server.
  * Сервер пользователь запускает ВРУЧНУЮ в отдельном терминале:
- *   bun preview:test
+ *   bun test:server
  * Этот orchestrator только готовит БД/проверяет alive (вызывается из vitest globalSetup и playwright globalSetup).
  * Если сервер мёртв — кидает ошибку с инструкцией. */
 
@@ -192,7 +192,7 @@ export async function ensureTestStack(
         [
           `[test-stack] test-server worker ${String(i)} не отвечает на ${host}/api/health/ready.`,
           `Запусти стек в отдельном терминале:`,
-          `  bun preview:test`,
+          `  bun test:server`,
           `(спавнит ${String(workerCount)} серверов параллельно). TEST_WORKERS=N для другого числа.`,
         ].join('\n'),
       )
@@ -236,7 +236,7 @@ export async function ensureSecondaryDbsFromPrimary(
       await sql.unsafe(`CREATE DATABASE "${db}" TEMPLATE "${primary}"`)
       if (verbose) {
         /* eslint-disable-next-line no-console */
-        console.log(`[preview:test] cloned ${primary} → ${db}`)
+        console.log(`[test:server] cloned ${primary} → ${db}`)
       }
     }
   } finally {

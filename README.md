@@ -11,7 +11,7 @@ Per-worker DB (`{dbBase}_w{1..N}`) + N preview-серверов параллел
 
 **Архитектура:**
 
-1. `bun preview:test` (foreground в отдельном терминале):
+1. `bun test:server` — сервер тестов, долгоживущий процесс: сам не завершается, запускать фоном или в отдельном терминале:
    - Hash inputs (`server/`, `app/`, `shared/`, `modules/` + key configs) → если изменилось, `bun nuxt build`
    - `ensureTestDb` worker 1 + `drizzle-kit migrate`
    - Клон в worker 2..N через `CREATE DATABASE TEMPLATE` (быстро vs N×migrate)
@@ -46,7 +46,7 @@ export const hostStack = defineHostStackConfig({
   envWhitelist: ['NUXT_INTERNAL_API_SECRET'], // optional
 })
 
-// scripts/test-host-stack/preview-test.ts
+// scripts/test-host-stack/test-server.ts
 import { runPreviewTest } from '@mttzzz/nuxt-claude-infra/host-stack'
 import { hostStack } from './config'
 await runPreviewTest(hostStack)
@@ -123,21 +123,22 @@ export { expect }
 **package.json:**
 
 ```json
-"preview:test": "infisical run --env=dev -- bun scripts/test-host-stack/preview-test.ts"
+"test:server": "infisical run --env=dev -- bun scripts/test-host-stack/test-server.ts"
 ```
 
 ### Запуск
 
 ```bash
-# Терминал 1: спавнит 4 preview-сервера
-bun preview:test
+# Фоном (или в отдельном терминале): спавнит 4 сервера тестов и не завершается.
+# Готов, когда печатает «[test:server] all 4 workers ready» и /api/health/ready отвечает 200.
+bun test:server &
 
-# Терминал 2: тесты идут параллельно
+# Тесты идут параллельно с ним
 bun test:integration   # 4 forks × per-worker DB
 bun test:e2e           # 4 playwright workers × per-worker host
 ```
 
-Сменить число workers: `TEST_WORKERS=8 bun preview:test` (и тестовая команда тем же).
+Сменить число workers: `TEST_WORKERS=8 bun test:server` (и тестовая команда тем же).
 
 ### Peer dependencies
 
